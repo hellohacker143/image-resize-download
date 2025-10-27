@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Resize & Download</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .upload-area {
+            border: 2px dashed #4CAF50;
+            border-radius: 5px;
+            padding: 40px;
+            text-align: center;
+            margin: 20px 0;
+            cursor: pointer;
+        }
+        .upload-area:hover {
+            background-color: #f9f9f9;
+        }
+        input[type="file"] {
+            display: none;
+        }
+        .controls {
+            margin: 20px 0;
+        }
+        label {
+            display: block;
+            margin: 10px 0 5px;
+            font-weight: bold;
+        }
+        input[type="number"] {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        #preview {
+            margin: 20px 0;
+            text-align: center;
+        }
+        #preview img {
+            max-width: 100%;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Image Resize & Download</h1>
+        
+        <div class="upload-area" id="uploadArea">
+            <p>Click or drag and drop an image here</p>
+            <input type="file" id="imageInput" accept="image/*">
+        </div>
+        
+        <div class="controls">
+            <label for="width">Width (px):</label>
+            <input type="number" id="width" value="800" min="1">
+            
+            <label for="height">Height (px):</label>
+            <input type="number" id="height" value="600" min="1">
+            
+            <label>
+                <input type="checkbox" id="maintainRatio" checked>
+                Maintain aspect ratio
+            </label>
+        </div>
+        
+        <div style="text-align: center;">
+            <button id="resizeBtn" disabled>Resize Image</button>
+            <button id="downloadBtn" disabled>Download</button>
+        </div>
+        
+        <div id="preview"></div>
+    </div>
+
+    <script>
+        let originalImage = null;
+        let resizedCanvas = null;
+
+        const imageInput = document.getElementById('imageInput');
+        const uploadArea = document.getElementById('uploadArea');
+        const widthInput = document.getElementById('width');
+        const heightInput = document.getElementById('height');
+        const maintainRatio = document.getElementById('maintainRatio');
+        const resizeBtn = document.getElementById('resizeBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const preview = document.getElementById('preview');
+
+        uploadArea.addEventListener('click', () => imageInput.click());
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.style.backgroundColor = '#f0f0f0';
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.style.backgroundColor = 'white';
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.style.backgroundColor = 'white';
+            if (e.dataTransfer.files.length) {
+                imageInput.files = e.dataTransfer.files;
+                loadImage(e.dataTransfer.files[0]);
+            }
+        });
+
+        imageInput.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                loadImage(e.target.files[0]);
+            }
+        });
+
+        function loadImage(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                originalImage = new Image();
+                originalImage.onload = () => {
+                    widthInput.value = originalImage.width;
+                    heightInput.value = originalImage.height;
+                    preview.innerHTML = `<img src="${e.target.result}" alt="Original">`;
+                    resizeBtn.disabled = false;
+                };
+                originalImage.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        widthInput.addEventListener('input', () => {
+            if (maintainRatio.checked && originalImage) {
+                const ratio = originalImage.height / originalImage.width;
+                heightInput.value = Math.round(widthInput.value * ratio);
+            }
+        });
+
+        heightInput.addEventListener('input', () => {
+            if (maintainRatio.checked && originalImage) {
+                const ratio = originalImage.width / originalImage.height;
+                widthInput.value = Math.round(heightInput.value * ratio);
+            }
+        });
+
+        resizeBtn.addEventListener('click', () => {
+            if (!originalImage) return;
+
+            const width = parseInt(widthInput.value);
+            const height = parseInt(heightInput.value);
+
+            resizedCanvas = document.createElement('canvas');
+            resizedCanvas.width = width;
+            resizedCanvas.height = height;
+
+            const ctx = resizedCanvas.getContext('2d');
+            ctx.drawImage(originalImage, 0, 0, width, height);
+
+            preview.innerHTML = `<img src="${resizedCanvas.toDataURL()}" alt="Resized">`;
+            downloadBtn.disabled = false;
+        });
+
+        downloadBtn.addEventListener('click', () => {
+            if (!resizedCanvas) return;
+
+            const link = document.createElement('a');
+            link.download = `resized-image-${widthInput.value}x${heightInput.value}.png`;
+            link.href = resizedCanvas.toDataURL();
+            link.click();
+        });
+    </script>
+</body>
+</html>
